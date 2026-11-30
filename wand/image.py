@@ -1307,7 +1307,7 @@ class BaseImage(Resource):
                                             channel_map,
                                             s_index,
                                             ctypes.byref(pixel))
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     def __hash__(self):
@@ -1379,7 +1379,7 @@ class BaseImage(Resource):
                                             0, 0, width, height,
                                             channel_format, storage_type,
                                             ctypes.byref(self._c_buffer))
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
         return dict(data=(ctypes.addressof(self._c_buffer), True),
                     shape=(height, width, channel_number),
@@ -1510,6 +1510,7 @@ class BaseImage(Resource):
         .. versionchanged:: 0.6.7
            Allow property to be set before image read.
         """
+        color = None
         pixel = library.NewPixelWand()
         if library.MagickGetNumberImages(self.wand):
             result = library.MagickGetImageBackgroundColor(self.wand, pixel)
@@ -1521,7 +1522,7 @@ class BaseImage(Resource):
         else:
             color = Color.from_pixelwand(pixel)
             pixel = library.DestroyPixelWand(pixel)
-            return color
+        return color
 
     @background_color.setter
     @manipulative
@@ -1539,7 +1540,7 @@ class BaseImage(Resource):
             # Also set the image stack.
             result = library.MagickSetBackgroundColor(self.wand,
                                                       color.resource)
-            if not result:
+            if not result:  # pragma: no cover
                 self.raise_exception()
 
     @property
@@ -1554,10 +1555,10 @@ class BaseImage(Resource):
         y = ctypes.c_double(0.0)
         r = None
         p = None
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickGetImageBluePrimary(self.wand, x, y)
             p = (x.value, y.value)
-        else:  # pragma: no cover
+        else:
             z = ctypes.c_double(0.0)
             r = library.MagickGetImageBluePrimary(self.wand, x, y, z)
             p = (x.value, y.value, z.value)
@@ -1570,10 +1571,10 @@ class BaseImage(Resource):
         r = None
         if not isinstance(coordinates, abc.Sequence):
             raise TypeError('Primary must be a tuple')
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             x, y = coordinates
             r = library.MagickSetImageBluePrimary(self.wand, x, y)
-        else:  # pragma: no cover
+        else:
             x, y, z = coordinates
             r = library.MagickSetImageBluePrimary(self.wand, x, y, z)
         if not r:  # pragma: no cover
@@ -1586,6 +1587,7 @@ class BaseImage(Resource):
 
         .. versionadded:: 0.5.4
         """
+        color = None
         pixel = library.NewPixelWand()
         result = library.MagickGetImageBorderColor(self.wand, pixel)
         if not result:  # pragma: no cover
@@ -1593,7 +1595,7 @@ class BaseImage(Resource):
         else:
             color = Color.from_pixelwand(pixel)
             pixel = library.DestroyPixelWand(pixel)
-            return color
+        return color
 
     @border_color.setter
     def border_color(self, color):
@@ -1613,7 +1615,7 @@ class BaseImage(Resource):
         .. versionadded:: 0.5.3
         """
         c = library.MagickGetImageColors(self.wand)
-        if not c:
+        if not c:  # pragma: no cover
             self.raise_exception()
         return c
 
@@ -1628,10 +1630,13 @@ class BaseImage(Resource):
         .. versionadded:: 0.3.4
 
         """
-        colorspace_type_index = library.MagickGetImageColorspace(self.wand)
-        if not colorspace_type_index:  # pragma: no cover
+        if library.MagickGetNumberImages(self.wand):
+            cs_idx = library.MagickGetImageColorspace(self.wand)
+        else:
+            cs_idx = library.MagickGetColorspace(self.wand)
+        if not cs_idx:  # pragma: no cover
             self.raise_exception()
-        return COLORSPACE_TYPES[colorspace_type_index]
+        return COLORSPACE_TYPES[cs_idx]
 
     @colorspace.setter
     @manipulative
@@ -1639,10 +1644,11 @@ class BaseImage(Resource):
         assertions.string_in_list(COLORSPACE_TYPES,
                                   'wand.image.COLORSPACE_TYPES',
                                   colorspace=colorspace_type)
-        r = library.MagickSetImageColorspace(
-            self.wand,
-            COLORSPACE_TYPES.index(colorspace_type)
-        )
+        cs_idx = COLORSPACE_TYPES.index(colorspace_type)
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickSetImageColorspace(self.wand, cs_idx)
+        else:
+            r = library.MagickSetColorspace(self.wand, cs_idx)
         if not r:  # pragma: no cover
             self.raise_exception()
 
@@ -1655,7 +1661,7 @@ class BaseImage(Resource):
         .. versionadded:: 0.5.1
         """
         compose_index = library.MagickGetImageCompose(self.wand)
-        if not compose_index:
+        if not compose_index:  # pragma: no cover
             self.raise_exception()
         return COMPOSITE_OPERATORS[compose_index]
 
@@ -1668,7 +1674,7 @@ class BaseImage(Resource):
             self.wand,
             COMPOSITE_OPERATORS.index(operator)
         )
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -1682,24 +1688,23 @@ class BaseImage(Resource):
            Setting :attr:`compression` now sets both `image_info`
            and `images` in the internal image stack.
         """
-        compression_index = library.MagickGetImageCompression(self.wand)
-        if not compression_index:
+        if library.MagickGetNumberImages(self.wand):
+            comp_idx = library.MagickGetImageCompression(self.wand)
+        else:
+            comp_idx = library.MagickGetCompression(self.wand)
+        if not comp_idx:  # pragma: no cover
             self.raise_exception()
-        return COMPRESSION_TYPES[compression_index]
+        return COMPRESSION_TYPES[comp_idx]
 
     @compression.setter
     def compression(self, value):
         assertions.string_in_list(COMPRESSION_TYPES,
                                   'wand.image.COMPRESSION_TYPES',
                                   compression=value)
-        library.MagickSetCompression(
-            self.wand,
-            COMPRESSION_TYPES.index(value)
-        )
-        library.MagickSetImageCompression(
-            self.wand,
-            COMPRESSION_TYPES.index(value)
-        )
+        comp_idx = COMPRESSION_TYPES.index(value)
+        library.MagickSetCompression(self.wand, comp_idx)
+        if library.MagickGetNumberImages(self.wand):
+            library.MagickSetImageCompression(self.wand, comp_idx)
 
     @property
     def compression_quality(self):
@@ -1710,8 +1715,11 @@ class BaseImage(Resource):
            Setting :attr:`compression_quality` now sets both `image_info`
            and `images` in the internal image stack.
         """
-        cq = library.MagickGetImageCompressionQuality(self.wand)
-        if not cq:
+        if library.MagickGetNumberImages(self.wand):
+            cq = library.MagickGetImageCompressionQuality(self.wand)
+        else:
+            cq = library.MagickGetCompressionQuality(self.wand)
+        if not cq:  # pragma: no cover
             self.raise_exception()
         return cq
 
@@ -1725,8 +1733,9 @@ class BaseImage(Resource):
 
         """
         assertions.assert_integer(compression_quality=quality)
-        library.MagickSetCompressionQuality(self.wand, quality)
-        r = library.MagickSetImageCompressionQuality(self.wand, quality)
+        r = library.MagickSetCompressionQuality(self.wand, quality)
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickSetImageCompressionQuality(self.wand, quality)
         if not r:  # pragma: no cover
             raise ValueError('Unable to set compression quality to ' +
                              repr(quality))
@@ -1738,7 +1747,7 @@ class BaseImage(Resource):
         .. versionadded:: 0.5.9
         """
         d = library.MagickGetImageDelay(self.wand)
-        if not d:
+        if not d:  # pragma: no cover
             self.raise_exception()
         return d
 
@@ -1755,14 +1764,17 @@ class BaseImage(Resource):
 
         """
         d = library.MagickGetImageDepth(self.wand)
-        if not d:
+        if not d:  # pragma: no cover
             self.raise_exception()
         return d
 
     @depth.setter
     @manipulative
     def depth(self, depth):
-        r = library.MagickSetImageDepth(self.wand, depth)
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickSetImageDepth(self.wand, depth)
+        else:
+            r = library.MagickSetDepth(self.wand, depth)
         if not r:  # pragma: no cover
             raise self.raise_exception()
 
@@ -1796,7 +1808,7 @@ class BaseImage(Resource):
                                   dispose=value)
         r = library.MagickSetImageDispose(self.wand,
                                           DISPOSE_TYPES.index(value))
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -1911,25 +1923,33 @@ class BaseImage(Resource):
 
         """
         fmt_str = None
-        fmt_p = library.MagickGetImageFormat(self.wand)
+        fmt_p = None
+        if library.MagickGetNumberImages(self.wand):
+            fmt_p = library.MagickGetImageFormat(self.wand)
+        else:
+            fmt_p = library.MagickGetFormat(self.wand)
         if fmt_p:
             fmt_str = text(ctypes.string_at(fmt_p))
             fmt_p = library.MagickRelinquishMemory(fmt_p)
-        else:
-            library.MagickClearException(self.wand)
+        else:  # pragma: no cover
+            self.raise_exception()
         return fmt_str
 
     @format.setter
     def format(self, fmt):
         assertions.assert_string(format=fmt)
         fmt = fmt.strip()
-        r = library.MagickSetImageFormat(self.wand, binary(fmt.upper()))
-        if not r:
-            raise ValueError(repr(fmt) + ' is unsupported format')
-        r = library.MagickSetFilename(self.wand,
-                                      b'buffer.' + binary(fmt.lower()))
-        if not r:  # pragma: no cover
-            self.raise_exception()
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickSetImageFormat(self.wand,
+                                             binary(fmt.upper()))
+            if not r:
+                raise ValueError(repr(fmt) + ' is unsupported format')
+            r = library.MagickSetFilename(self.wand,
+                                          b'buffer.' + binary(fmt.lower()))
+        else:
+            r = library.MagickSetFormat(self.wand, binary(fmt.upper()))
+            if not r:  # pragma: no cover
+                self.raise_exception()
 
     @property
     def fuzz(self):
@@ -1948,7 +1968,7 @@ class BaseImage(Resource):
     def fuzz(self, value):
         assertions.assert_real(fuzz=value)
         r = library.MagickSetImageFuzz(self.wand, value)
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -1983,10 +2003,10 @@ class BaseImage(Resource):
         y = ctypes.c_double(0.0)
         r = None
         p = None
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickGetImageGreenPrimary(self.wand, x, y)
             p = (x.value, y.value)
-        else:  # pragma: no cover
+        else:
             z = ctypes.c_double(0.0)
             r = library.MagickGetImageGreenPrimary(self.wand, x, y, z)
             p = (x.value, y.value, z.value)
@@ -1999,10 +2019,10 @@ class BaseImage(Resource):
         r = None
         if not isinstance(coordinates, abc.Sequence):
             raise TypeError('Primary must be a tuple')
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             x, y = coordinates
             r = library.MagickSetImageGreenPrimary(self.wand, x, y)
-        else:  # pragma: no cover
+        else:
             x, y, z = coordinates
             r = library.MagickSetImageGreenPrimary(self.wand, x, y, z)
         if not r:  # pragma: no cover
@@ -2021,7 +2041,7 @@ class BaseImage(Resource):
     def height(self, height):
         assertions.assert_unsigned_integer(height=height)
         r = library.MagickSetSize(self.wand, self.width, height)
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -2056,8 +2076,11 @@ class BaseImage(Resource):
            The :attr:`interlace_scheme` property now points to the image.
            Previously was pointing to the :c:struct:`MagickWand`.
         """
-        scheme_idx = library.MagickGetImageInterlaceScheme(self.wand)
-        if not scheme_idx:
+        if library.MagickGetNumberImages(self.wand):
+            scheme_idx = library.MagickGetImageInterlaceScheme(self.wand)
+        else:
+            scheme_idx = library.MagickGetInterlaceScheme(self.wand)
+        if not scheme_idx:  # pragma: no cover
             self.raise_exception()
         return INTERLACE_TYPES[scheme_idx]
 
@@ -2067,8 +2090,11 @@ class BaseImage(Resource):
                                   'wand.image.INTERLACE_TYPES',
                                   interlace_scheme=scheme)
         scheme_idx = INTERLACE_TYPES.index(scheme)
-        r = library.MagickSetImageInterlaceScheme(self.wand, scheme_idx)
-        if not r:
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickSetImageInterlaceScheme(self.wand, scheme_idx)
+        else:
+            r = library.MagickSetInterlaceScheme(self.wand, scheme_idx)
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -2078,8 +2104,11 @@ class BaseImage(Resource):
 
         .. versionadded:: 0.5.2
         """
-        method_idx = library.MagickGetImageInterpolateMethod(self.wand)
-        if not method_idx:
+        if library.MagickGetNumberImages(self.wand):
+            method_idx = library.MagickGetImageInterpolateMethod(self.wand)
+        else:
+            method_idx = library.MagickGetInterpolateMethod(self.wand)
+        if not method_idx:  # pragma: no cover
             self.raise_exception()
         return PIXEL_INTERPOLATE_METHODS[method_idx]
 
@@ -2089,8 +2118,11 @@ class BaseImage(Resource):
                                   'wand.image.PIXEL_INTERPOLATE_METHODS',
                                   interpolate_method=method)
         method_idx = PIXEL_INTERPOLATE_METHODS.index(method)
-        r = library.MagickSetImageInterpolateMethod(self.wand, method_idx)
-        if not r:
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickSetImageInterpolateMethod(self.wand, method_idx)
+        else:
+            r = library.MagickSetInterpolateMethod(self.wand, method_idx)
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -2117,7 +2149,7 @@ class BaseImage(Resource):
         """
         size_ptr = c_magick_size_t(0)
         r = library.MagickGetImageLength(self.wand, ctypes.byref(size_ptr))
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
         return size_ptr.value
 
@@ -2134,7 +2166,7 @@ class BaseImage(Resource):
     def loop(self, iterations):
         assertions.assert_unsigned_integer(loop=iterations)
         r = library.MagickSetImageIterations(self.wand, iterations)
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -2150,7 +2182,7 @@ class BaseImage(Resource):
             color = Color.from_pixelwand(pixel)
             pixel = library.DestroyPixelWand(pixel)
             return color
-        else:
+        else:  # pragma: no cover
             self.raise_exception()
 
     @matte_color.setter
@@ -2264,7 +2296,10 @@ class BaseImage(Resource):
         h = ctypes.c_size_t()
         x = ctypes.c_ssize_t()
         y = ctypes.c_ssize_t()
-        r = library.MagickGetImagePage(self.wand, w, h, x, y)
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickGetImagePage(self.wand, w, h, x, y)
+        else:
+            r = library.MagickGetPage(self.wand, w, h, x, y)
         if not r:  # pragma: no cover
             self.raise_exception()
         return int(w.value), int(h.value), int(x.value), int(y.value)
@@ -2284,7 +2319,10 @@ class BaseImage(Resource):
             w, h, x, y = newpage
         else:
             raise TypeError("page layout must be 4-tuple")
-        r = library.MagickSetImagePage(self.wand, w, h, x, y)
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickSetImagePage(self.wand, w, h, x, y)
+        else:
+            r = library.MagickSetPage(self.wand, w, h, x, y)
         if not r:  # pragma: no cover
             self.raise_exception()
 
@@ -2376,10 +2414,10 @@ class BaseImage(Resource):
         y = ctypes.c_double(0.0)
         r = None
         p = None
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickGetImageRedPrimary(self.wand, x, y)
             p = (x.value, y.value)
-        else:  # pragma: no cover
+        else:
             z = ctypes.c_double(0.0)
             r = library.MagickGetImageRedPrimary(self.wand, x, y, z)
             p = (x.value, y.value, z.value)
@@ -2392,10 +2430,10 @@ class BaseImage(Resource):
         r = None
         if not isinstance(coordinates, abc.Sequence):
             raise TypeError('Primary must be a tuple')
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             x, y = coordinates
             r = library.MagickSetImageRedPrimary(self.wand, x, y)
-        else:  # pragma: no cover
+        else:
             x, y, z = coordinates
             r = library.MagickSetImageRedPrimary(self.wand, x, y, z)
         if not r:  # pragma: no cover
@@ -2409,7 +2447,7 @@ class BaseImage(Resource):
         .. versionadded:: 0.5.4
         """
         ri_index = library.MagickGetImageRenderingIntent(self.wand)
-        if not ri_index:
+        if not ri_index:  # pragma: no cover
             self.raise_exception()
         return RENDERING_INTENT_TYPES[ri_index]
 
@@ -2420,7 +2458,7 @@ class BaseImage(Resource):
                                   rendering_intent=value)
         ri_index = RENDERING_INTENT_TYPES.index(value)
         r = library.MagickSetImageRenderingIntent(self.wand, ri_index)
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -2435,7 +2473,10 @@ class BaseImage(Resource):
         """
         x = ctypes.c_double(0.0)
         y = ctypes.c_double(0.0)
-        r = library.MagickGetImageResolution(self.wand, x, y)
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickGetImageResolution(self.wand, x, y)
+        else:
+            r = library.MagickGetResolution(self.wand, x, y)
         if not r:  # pragma: no cover
             self.raise_exception()
         return x.value, y.value
@@ -2454,7 +2495,7 @@ class BaseImage(Resource):
             r = library.MagickSetImageResolution(self.wand, x, y)
         else:
             r = library.MagickSetResolution(self.wand, x, y)
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -2499,7 +2540,7 @@ class BaseImage(Resource):
         r = library.MagickSetSamplingFactors(self.wand,
                                              factors_len,
                                              factors_ptr)
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -2510,7 +2551,7 @@ class BaseImage(Resource):
         .. versionadded:: 0.5.4
         """
         s = library.MagickGetImageScene(self.wand)
-        if not s:
+        if not s:  # pragma: no cover
             self.raise_exception()
         return s
 
@@ -2518,7 +2559,7 @@ class BaseImage(Resource):
     def scene(self, value):
         assertions.assert_unsigned_integer(scene=value)
         r = library.MagickSetImageScene(self.wand, value)
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
 
     @property
@@ -2536,7 +2577,7 @@ class BaseImage(Resource):
 
     @seed.setter
     def seed(self, value):
-        if library.MagickSetSeed is None:
+        if library.MagickSetSeed is None:  # pragma: no cover
             msg = 'Property requires ImageMagick version 7.0.8-41 or greater.'
             raise WandLibraryVersionError(msg)
         assertions.assert_unsigned_integer(seed=value)
@@ -2636,7 +2677,7 @@ class BaseImage(Resource):
         .. versionadded:: 0.5.4
         """
         tps = library.MagickGetImageTicksPerSecond(self.wand)
-        if not tps:
+        if not tps:  # pragma: no cover
             self.raise_exception()
         return tps
 
@@ -2658,18 +2699,25 @@ class BaseImage(Resource):
         .. versionadded:: 0.2.2
 
         """
-        image_type_index = library.MagickGetImageType(self.wand)
-        if not image_type_index:  # pragma: no cover
+        if library.MagickGetNumberImages(self.wand):
+            type_idx = library.MagickGetImageType(self.wand)
+        else:
+            type_idx = library.MagickGetType(self.wand)
+        if not type_idx:  # pragma: no cover
             self.raise_exception()
-        return IMAGE_TYPES[image_type_index]
+        return IMAGE_TYPES[type_idx]
 
     @type.setter
     @manipulative
     def type(self, image_type):
-        assertions.string_in_list(IMAGE_TYPES, 'wand.image.IMAGE_TYPES',
+        assertions.string_in_list(IMAGE_TYPES,
+                                  'wand.image.IMAGE_TYPES',
                                   type=image_type)
-        r = library.MagickSetImageType(self.wand,
-                                       IMAGE_TYPES.index(image_type))
+        type_idx = IMAGE_TYPES.index(image_type)
+        if library.MagickGetNumberImages(self.wand):
+            r = library.MagickSetImageType(self.wand, type_idx)
+        else:
+            r = library.MagickSetType(self.wand, type_idx)
         if not r:  # pragma: no cover
             self.raise_exception()
 
@@ -2677,7 +2725,7 @@ class BaseImage(Resource):
     def units(self):
         """(:class:`str`) The resolution units of this image."""
         r = library.MagickGetImageUnits(self.wand)
-        if not r:
+        if not r:  # pragma: no cover
             self.raise_exception()
         return UNIT_TYPES[r]
 
@@ -2761,10 +2809,10 @@ class BaseImage(Resource):
         y = ctypes.c_double(0.0)
         r = None
         p = None
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickGetImageWhitePoint(self.wand, x, y)
             p = (x.value, y.value)
-        else:  # pragma: no cover
+        else:
             z = ctypes.c_double(0.0)
             r = library.MagickGetImageWhitePoint(self.wand, x, y, z)
             p = (x.value, y.value, z.value)
@@ -2777,10 +2825,10 @@ class BaseImage(Resource):
         r = None
         if not isinstance(coordinates, abc.Sequence):
             raise TypeError('Primary must be a tuple')
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             x, y = coordinates
             r = library.MagickSetImageWhitePoint(self.wand, x, y)
-        else:  # pragma: no cover
+        else:
             x, y, z = coordinates
             r = library.MagickSetImageWhitePoint(self.wand, x, y, z)
         if not r:  # pragma: no cover
@@ -2927,12 +2975,12 @@ class BaseImage(Resource):
             r = library.MagickAdaptiveBlurImage(self.wand, radius, sigma)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickAdaptiveBlurImageChannel(self.wand,
                                                            channel_ch,
                                                            radius,
                                                            sigma)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand,
                                                          channel_ch)
                 r = library.MagickAdaptiveBlurImage(self.wand, radius, sigma)
@@ -2984,12 +3032,12 @@ class BaseImage(Resource):
             r = library.MagickAdaptiveSharpenImage(self.wand, radius, sigma)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickAdaptiveSharpenImageChannel(self.wand,
                                                               channel_ch,
                                                               radius,
                                                               sigma)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand,
                                                          channel_ch)
                 r = library.MagickAdaptiveSharpenImage(self.wand,
@@ -3015,7 +3063,7 @@ class BaseImage(Resource):
         """
         assertions.assert_integer(width=width, height=height)
         assertions.assert_real(offset=offset)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             offset = int(offset)
         return library.MagickAdaptiveThresholdImage(self.wand, width,
                                                     height, offset)
@@ -3172,7 +3220,7 @@ class BaseImage(Resource):
 
         .. versionadded:: 0.5.5
         """
-        if library.MagickAutoThresholdImage is None:
+        if library.MagickAutoThresholdImage is None:  # pragma: no cover
             msg = 'Method requires ImageMagick version 7.0.8-41 or greater.'
             raise WandLibraryVersionError(msg)
         assertions.string_in_list(AUTO_THRESHOLD_METHODS,
@@ -3208,7 +3256,7 @@ class BaseImage(Resource):
 
         .. versionadded:: 0.7.0
         """
-        if MAGICK_VERSION_NUMBER < 0x711:
+        if MAGICK_VERSION_NUMBER < 0x711:  # pragma: no cover
             msg = 'Method requires ImageMagick version 7.1.1 or greater.'
             raise WandLibraryVersionError(msg)
         if height is None:
@@ -3291,12 +3339,12 @@ class BaseImage(Resource):
             r = library.MagickBlurImage(self.wand, radius, sigma)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickBlurImageChannel(self.wand,
                                                    channel_ch,
                                                    radius,
                                                    sigma)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickBlurImage(self.wand, radius, sigma)
                 library.MagickSetImageChannelMask(self.wand, mask)
@@ -3324,10 +3372,10 @@ class BaseImage(Resource):
             color = Color(color)
         assertions.assert_color(color=color)
         with color:
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 result = library.MagickBorderImage(self.wand, color.resource,
                                                    width, height)
-            else:  # pragma: no cover
+            else:
                 assertions.string_in_list(COMPOSITE_OPERATORS,
                                           'wand.image.COMPOSITE_OPERATORS',
                                           compose=compose)
@@ -3363,12 +3411,12 @@ class BaseImage(Resource):
                                                       contrast)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickBrightnessContrastImageChannel(self.wand,
                                                                  channel_ch,
                                                                  brightness,
                                                                  contrast)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickBrightnessContrastImage(self.wand,
                                                           brightness,
@@ -3404,7 +3452,7 @@ class BaseImage(Resource):
 
         .. versionadded:: 0.5.5
         """
-        if library.MagickCannyEdgeImage is None:
+        if library.MagickCannyEdgeImage is None:  # pragma: no cover
             msg = 'Method requires ImageMagick version 7.0.8-41 or greater.'
             raise WandLibraryVersionError(msg)
         assertions.assert_real(radius=radius, sigma=sigma,
@@ -3589,9 +3637,9 @@ class BaseImage(Resource):
             r = library.MagickClampImage(self.wand)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickClampImageChannel(self.wand, channel_ch)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickClampImage(self.wand)
                 library.MagickSetImageChannelMask(self.wand, mask)
@@ -3635,7 +3683,7 @@ class BaseImage(Resource):
         """
         if not isinstance(image, BaseImage):
             raise TypeError('image must be a base image, not ' + repr(image))
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             if channel is None:
                 r = library.MagickClutImage(self.wand, image.wand)
             else:
@@ -3643,7 +3691,7 @@ class BaseImage(Resource):
                 r = library.MagickClutImageChannel(self.wand,
                                                    channel_ch,
                                                    image.wand)
-        else:  # pragma: no cover
+        else:
             assertions.string_in_list(PIXEL_INTERPOLATE_METHODS,
                                       'wand.image.PIXEL_INTERPOLATE_METHODS',
                                       pixel_interpolate_method=method)
@@ -3849,9 +3897,9 @@ class BaseImage(Resource):
                                              rows,
                                              ','.join(values)))
         exception_info = libmagick.AcquireExceptionInfo()
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             kernel_info = libmagick.AcquireKernelInfo(kernel)
-        else:  # pragma: no cover
+        else:
             kernel_info = libmagick.AcquireKernelInfo(kernel, exception_info)
         exception_info = libmagick.DestroyExceptionInfo(exception_info)
         r = library.MagickColorMatrixImage(self.wand, kernel_info)
@@ -3957,9 +4005,9 @@ class BaseImage(Resource):
         library.MagickResetIterator(self.wand)
         colorspace_c = COLORSPACE_TYPES.index(colorspace)
         channel_c = self._channel_to_mask(channel)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no-cover
             new_wand = library.MagickCombineImages(self.wand, channel_c)
-        else:  # pragma: no-cover
+        else:
             new_wand = library.MagickCombineImages(self.wand, colorspace_c)
         if new_wand:
             self.wand = new_wand
@@ -4153,10 +4201,10 @@ class BaseImage(Resource):
                                                binary(arguments))
             if not r:  # pragma: no cover
                 self.raise_exception()
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickCompositeImage(self.wand, image.wand, op,
                                              int(left), int(top))
-        else:  # pragma: no cover
+        else:
             r = library.MagickCompositeImage(self.wand, image.wand, op, True,
                                              int(left), int(top))
         return r
@@ -5002,9 +5050,9 @@ class BaseImage(Resource):
             r = library.MagickEqualizeImage(self.wand)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickEqualizeImageChannel(self.wand, channel_ch)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickEqualizeImage(self.wand)
                 library.MagickSetImageChannelMask(self.wand, mask)
@@ -5287,9 +5335,9 @@ class BaseImage(Resource):
                 a = k[0]
                 feature_dict[a] = dict(zip(keys, getattr(feature, a)))
             return feature_dict
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             method = library.MagickGetImageChannelFeatures
-        else:  # pragma: no cover
+        else:
             method = library.MagickGetImageFeatures
         assertions.assert_unsigned_integer(distance=distance)
         feature_ptr = method(self.wand, distance)
@@ -5384,7 +5432,7 @@ class BaseImage(Resource):
             fill = Color(fill)
         if bordercolor is not None and not isinstance(bordercolor, Color):
             bordercolor = Color(bordercolor)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             with fill:
                 if bordercolor is None:
                     ok = library.MagickFloodfillPaintImage(
@@ -5503,12 +5551,12 @@ class BaseImage(Resource):
         assertions.assert_real(inner_bevel=inner_bevel,
                                outer_bevel=outer_bevel)
         with matte:
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickFrameImage(self.wand,
                                              matte.resource,
                                              width, height,
                                              inner_bevel, outer_bevel)
-            else:  # pragma: no cover
+            else:
                 assertions.string_in_list(COMPOSITE_OPERATORS,
                                           'wand.image.COMPOSITE_OPERATORS',
                                           compose=compose)
@@ -5706,12 +5754,12 @@ class BaseImage(Resource):
             r = library.MagickGaussianBlurImage(self.wand, radius, sigma)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickGaussianBlurImageChannel(self.wand,
                                                            channel_ch,
                                                            radius,
                                                            sigma)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickGaussianBlurImage(self.wand, radius, sigma)
                 library.MagickSetImageChannelMask(self.wand, mask)
@@ -5775,10 +5823,10 @@ class BaseImage(Resource):
             r = library.MagickHaldClutImage(self.wand, image.wand)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickHaldClutImageChannel(self.wand, channel_ch,
                                                        image.wand)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickHaldClutImage(self.wand, image.wand)
                 library.MagickSetImageChannelMask(self.wand, mask)
@@ -5843,9 +5891,9 @@ class BaseImage(Resource):
         assertions.string_in_list(PIXEL_INTERPOLATE_METHODS,
                                   'wand.image.PIXEL_INTERPOLATE_METHODS',
                                   method=method)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickImplodeImage(self.wand, amount)
-        else:  # pragma: no cover
+        else:
             method_idx = PIXEL_INTERPOLATE_METHODS.index(method)
             r = library.MagickImplodeImage(self.wand, amount, method_idx)
         return r
@@ -6125,7 +6173,7 @@ class BaseImage(Resource):
         ch_channel = self._channel_to_mask(channel)
         k = ctypes.c_double(0.0)
         s = ctypes.c_double(0.0)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickGetImageChannelKurtosis(self.wand,
                                                       ch_channel,
                                                       ctypes.byref(k),
@@ -6556,12 +6604,12 @@ class BaseImage(Resource):
         ch_channel = self._channel_to_mask(channel)
         m = ctypes.c_double(0.0)
         s = ctypes.c_double(0.0)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickGetImageChannelMean(self.wand,
                                                   ch_channel,
                                                   ctypes.byref(m),
                                                   ctypes.byref(s))
-        else:  # pragma: no cover
+        else:
             # Set active channel, and capture mask to restore.
             channel_mask = library.MagickSetImageChannelMask(self.wand,
                                                              ch_channel)
@@ -6868,23 +6916,23 @@ class BaseImage(Resource):
                                            (geometry_info.sigma + 1.0))
                 elif (flags & geometry_info.PercentValue) != 0:
                     geometry_info.sigma *= float(self.quantum_range) / 100.0
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 kernel_info = libmagick.AcquireKernelBuiltIn(
                     kernel_idx,
                     ctypes.byref(geometry_info)
                 )
-            else:  # pragma: no cover
+            else:
                 kernel_info = libmagick.AcquireKernelBuiltIn(
                     kernel_idx,
                     ctypes.byref(geometry_info),
                     exception_info
                 )
         elif kernel:
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 kernel_info = libmagick.AcquireKernelInfo(
                     binary(kernel)
                 )
-            else:  # pragma: no cover
+            else:
                 kernel_info = libmagick.AcquireKernelInfo(
                     binary(kernel),
                     exception_info
@@ -6898,13 +6946,13 @@ class BaseImage(Resource):
                                                   iterations, kernel_info)
             else:
                 channel_ch = self._channel_to_mask(channel)
-                if MAGICK_VERSION_NUMBER < 0x700:
+                if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                     r = library.MagickMorphologyImageChannel(self.wand,
                                                              channel_ch,
                                                              method_idx,
                                                              iterations,
                                                              kernel_info)
-                else:  # pragma: no cover
+                else:
                     mask = library.MagickSetImageChannelMask(self.wand,
                                                              channel_ch)
                     r = library.MagickMorphologyImage(self.wand, method_idx,
@@ -6938,13 +6986,13 @@ class BaseImage(Resource):
             r = library.MagickMotionBlurImage(self.wand, radius, sigma, angle)
         else:
             ch_const = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickMotionBlurImageChannel(self.wand,
                                                          ch_const,
                                                          radius,
                                                          sigma,
                                                          angle)
-            else:  # pragma: no cover
+            else:
                 # Set active channel, and capture mask to restore.
                 channel_mask = library.MagickSetImageChannelMask(self.wand,
                                                                  ch_const)
@@ -7010,7 +7058,7 @@ class BaseImage(Resource):
                                   noise_type=noise_type)
         assertions.assert_real(attenuate=attenuate)
         noise_type_idx = NOISE_TYPES.index(noise_type)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             if channel is None:
                 r = library.MagickAddNoiseImage(self.wand, noise_type_idx)
             else:
@@ -7018,7 +7066,7 @@ class BaseImage(Resource):
                 r = library.MagickAddNoiseImageChannel(self.wand,
                                                        channel_ch,
                                                        noise_type_idx)
-        else:  # pragma: no cover
+        else:
             if channel is None:
                 r = library.MagickAddNoiseImage(self.wand, noise_type_idx,
                                                 attenuate)
@@ -7082,9 +7130,9 @@ class BaseImage(Resource):
         .. versionadded:: 0.5.4
         """
         assertions.assert_real(radius=radius, sigma=sigma)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickOilPaintImage(self.wand, radius)
-        else:  # pragma: no cover
+        else:
             r = library.MagickOilPaintImage(self.wand, radius, sigma)
         return r
 
@@ -7133,12 +7181,12 @@ class BaseImage(Resource):
                                                        invert)
                 else:
                     channel_ch = self._channel_to_mask(channel)
-                    if MAGICK_VERSION_NUMBER < 0x700:
+                    if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                         r = library.MagickOpaquePaintImageChannel(
                             self.wand, channel_ch, target.resource,
                             fill.resource, fuzz, invert
                         )
-                    else:  # pragma: no cover
+                    else:
                         mask = library.MagickSetImageChannelMask(self.wand,
                                                                  channel_ch)
                         r = library.MagickOpaquePaintImage(self.wand,
@@ -7378,9 +7426,9 @@ class BaseImage(Resource):
             elif font:
                 raise TypeError('font must be in instance of '
                                 'wand.font.Font, not ' + repr(font))
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickPolaroidImage(self.wand, ctx_ptr, angle)
-        else:  # pragma: no cover
+        else:
             method_idx = PIXEL_INTERPOLATE_METHODS.index(method)
             r = library.MagickPolaroidImage(self.wand, ctx_ptr, caption, angle,
                                             method_idx)
@@ -7506,7 +7554,7 @@ class BaseImage(Resource):
                                   colorspace_type=colorspace_type)
         colorspace_type = COLORSPACE_TYPES.index(colorspace_type)
         assertions.assert_integer(treedepth=treedepth)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             assertions.assert_bool(dither=dither)
         else:
             if dither is False:
@@ -7555,12 +7603,12 @@ class BaseImage(Resource):
             r = library.MagickRandomThresholdImage(self.wand, low, high)
         else:
             ch_channel = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickRandomThresholdImageChannel(self.wand,
                                                               ch_channel,
                                                               low,
                                                               high)
-            else:  # pragma: no cover
+            else:
                 # Set active channel, and capture mask to restore.
                 channel_mask = library.MagickSetImageChannelMask(self.wand,
                                                                  ch_channel)
@@ -7592,11 +7640,11 @@ class BaseImage(Resource):
         ch_channel = self._channel_to_mask(channel)
         min_color = ctypes.c_double(0.0)
         max_color = ctypes.c_double(0.0)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickGetImageChannelRange(self.wand, ch_channel,
                                                    ctypes.byref(min_color),
                                                    ctypes.byref(max_color))
-        else:  # pragma: no cover
+        else:
             # Set active channel, and capture mask to restore.
             channel_mask = library.MagickSetImageChannelMask(self.wand,
                                                              ch_channel)
@@ -8034,11 +8082,11 @@ class BaseImage(Resource):
         assertions.assert_real(angle=angle)
         if channel:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickRotationalBlurImageChannel(self.wand,
                                                              channel_ch,
                                                              angle)
-            else:  # pragma: no cover
+            else:
                 channel_mask = library.MagickSetImageChannelMask(self.wand,
                                                                  channel_ch)
                 r = library.MagickRotationalBlurImage(self.wand, angle)
@@ -8145,13 +8193,13 @@ class BaseImage(Resource):
                                                  threshold)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickSelectiveBlurImageChannel(self.wand,
                                                             channel_ch,
                                                             radius,
                                                             sigma,
                                                             threshold)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickSelectiveBlurImage(self.wand,
                                                      radius,
@@ -8256,11 +8304,11 @@ class BaseImage(Resource):
             r = library.MagickSharpenImage(self.wand, radius, sigma)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickSharpenImageChannel(self.wand,
                                                       channel_ch,
                                                       radius, sigma)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickSharpenImage(self.wand, radius, sigma)
                 library.MagickSetImageChannelMask(self.wand, mask)
@@ -8346,11 +8394,11 @@ class BaseImage(Resource):
                                                      midpoint)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickSigmoidalContrastImageChannel(
                     self.wand, channel_ch, sharpen, strength, midpoint
                 )
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickSigmoidalContrastImage(self.wand,
                                                          sharpen,
@@ -8420,7 +8468,7 @@ class BaseImage(Resource):
                             'wand.image.Image, not ' + repr(reference))
         rio = RectangleInfo(0, 0, 0, 0)
         diff = ctypes.c_double(0.0)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             artifact_value = binary(str(threshold))  # FIXME
             library.MagickSetImageArtifact(self.wand,
                                            b'compare:similarity-threshold',
@@ -8429,7 +8477,7 @@ class BaseImage(Resource):
                                               reference.wand,
                                               ctypes.byref(rio),
                                               ctypes.byref(diff))
-        else:  # pragma: no cover
+        else:
             assertions.string_in_list(COMPARE_METRICS,
                                       'wand.image.COMPARE_METRICS',
                                       metric=metric)
@@ -8512,11 +8560,11 @@ class BaseImage(Resource):
             r = library.MagickSolarizeImage(self.wand, threshold)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickSolarizeImageChannel(self.wand,
                                                        channel_ch,
                                                        threshold)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickSolarizeImage(self.wand, threshold)
                 library.MagickSetImageChannelMask(self.wand, mask)
@@ -8623,13 +8671,13 @@ class BaseImage(Resource):
             )
         argc = len(arguments)
         args = (ctypes.c_double * argc)(*arguments)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickSparseColorImage(self.wand,
                                                channel_mask,
                                                method_idx,
                                                argc,
                                                args)
-        else:  # pragma: no cover
+        else:
             # Set active channel, and capture mask to restore.
             channel_mask = library.MagickSetImageChannelMask(self.wand,
                                                              channel_mask)
@@ -8703,9 +8751,9 @@ class BaseImage(Resource):
                                   'wand.image.PIXEL_INTERPOLATE_METHODS',
                                   method=method)
         method_idx = PIXEL_INTERPOLATE_METHODS.index(method)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickSpreadImage(self.wand, radius)
-        else:  # pragma: no cover
+        else:
             r = library.MagickSpreadImage(self.wand, method_idx, radius)
         return r
 
@@ -8745,13 +8793,13 @@ class BaseImage(Resource):
                                              width, height)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickStatisticImageChannel(self.wand,
                                                         channel_ch,
                                                         stat_idx,
                                                         width,
                                                         height)
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand,
                                                          channel_ch)
                 r = library.MagickStatisticImage(self.wand, stat_idx,
@@ -8824,9 +8872,9 @@ class BaseImage(Resource):
         .. versionadded:: 0.5.7
         """
         assertions.assert_real(degree=degree)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickSwirlImage(self.wand, degree)
-        else:  # pragma: no cover
+        else:
             assertions.string_in_list(PIXEL_INTERPOLATE_METHODS,
                                       'wand.image.PIXEL_INTERPOLATE_METHODS',
                                       method=method)
@@ -9199,9 +9247,9 @@ class BaseImage(Resource):
             library.MagickSetIteratorIndex(self.wand, 0)
             # Change the pixel representation of the image
             # to RGB with an alpha channel
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 image_type = 'truecolormatte'
-            else:  # pragma: no cover
+            else:
                 image_type = 'truecoloralpha'
             library.MagickSetImageType(self.wand,
                                        IMAGE_TYPES.index(image_type))
@@ -9368,11 +9416,11 @@ class BaseImage(Resource):
                                                amount, threshold)
         else:
             channel_ch = self._channel_to_mask(channel)
-            if MAGICK_VERSION_NUMBER < 0x700:
+            if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
                 r = library.MagickUnsharpMaskImageChannel(
                     self.wand, channel_ch, radius, sigma, amount, threshold
                 )
-            else:  # pragma: no cover
+            else:
                 mask = library.MagickSetImageChannelMask(self.wand, channel_ch)
                 r = library.MagickUnsharpMaskImage(self.wand, radius, sigma,
                                                    amount, threshold)
@@ -9449,9 +9497,9 @@ class BaseImage(Resource):
         assertions.string_in_list(PIXEL_INTERPOLATE_METHODS,
                                   'wand.image.PIXEL_INTERPOLATE_METHODS',
                                   method=method)
-        if MAGICK_VERSION_NUMBER < 0x700:
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
             r = library.MagickWaveImage(self.wand, amplitude, wave_length)
-        else:  # pragma: no cover
+        else:
             method_idx = PIXEL_INTERPOLATE_METHODS.index(method)
             r = library.MagickWaveImage(self.wand, amplitude, wave_length,
                                         method_idx)

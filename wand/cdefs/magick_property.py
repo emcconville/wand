@@ -51,8 +51,10 @@ def load(lib, IM_VERSION):
     lib.MagickGetCompression.restype = c_int
     lib.MagickGetCompressionQuality.argtypes = [c_void_p]
     lib.MagickGetCompressionQuality.restype = c_size_t
-    lib.MagickGetFont.argtypes = [c_void_p]
-    lib.MagickGetFont.restype = c_void_p
+    lib.MagickGetCopyright.argtypes = []
+    lib.MagickGetCopyright.restype = c_char_p
+    lib.MagickGetFilename.argtypes = [c_void_p]
+    lib.MagickGetFilename.restype = c_char_p
     if IM_VERSION >= 0x710:
         try:
             lib.MagickGetFilter.argtypes = [c_void_p]
@@ -61,8 +63,14 @@ def load(lib, IM_VERSION):
             lib.MagickGetFilter = None
     else:
         lib.MagickGetFilter = None
+    lib.MagickGetFont.argtypes = [c_void_p]
+    lib.MagickGetFont.restype = c_void_p
+    lib.MagickGetFormat.argtypes = [c_void_p]
+    lib.MagickGetFormat.restype = c_void_p
     lib.MagickGetGravity.argtypes = [c_void_p]
     lib.MagickGetGravity.restype = c_int
+    lib.MagickGetHomeURL.argtypes = []
+    lib.MagickGetHomeURL.restype = c_char_p
     lib.MagickGetImageArtifact.argtypes = [c_void_p, c_char_p]
     lib.MagickGetImageArtifact.restype = c_void_p
     lib.MagickGetImageArtifacts.argtypes = [
@@ -85,11 +93,35 @@ def load(lib, IM_VERSION):
     lib.MagickGetImageProperties.restype = POINTER(c_void_p)
     lib.MagickGetInterlaceScheme.argtypes = [c_void_p]
     lib.MagickGetInterlaceScheme.restype = c_int
+    lib.MagickGetInterpolateMethod.argtypes = [c_void_p]
+    lib.MagickGetInterpolateMethod.restype = c_int
     lib.MagickGetOption.argtypes = [c_void_p, c_char_p]
     lib.MagickGetOption.restype = c_void_p
+    lib.MagickGetOrientation.argtypes = [c_void_p]
+    lib.MagickGetOrientation.restype = c_int
+    lib.MagickGetPackageName.argtypes = []
+    lib.MagickGetPackageName.restype = c_char_p
+    lib.MagickGetPage.argtypes = [
+        c_void_p,
+        POINTER(c_size_t),
+        POINTER(c_size_t),
+        POINTER(c_ssize_t),
+        POINTER(c_ssize_t)
+    ]
     lib.MagickGetPointsize.argtypes = [c_void_p]
     lib.MagickGetPointsize.restype = c_double
+    lib.MagickGetQuantumDepth.argtypes = [POINTER(c_size_t)]
+    lib.MagickGetQuantumDepth.restype = c_char_p
     lib.MagickGetQuantumRange.argtypes = [POINTER(c_size_t)]
+    lib.MagickGetQuantumRange.restype = c_char_p
+    lib.MagickGetReleaseDate.argtypes = []
+    lib.MagickGetReleaseDate.restype = c_char_p
+    lib.MagickGetResolution.argtypes = [
+        c_void_p,
+        POINTER(c_double),
+        POINTER(c_double)
+    ]
+    lib.MagickGetResolution.restype = c_bool
     lib.MagickGetResource.argtypes = [c_int]
     lib.MagickGetResource.restype = c_magick_size_t
     lib.MagickGetResourceLimit.argtypes = [c_int]
@@ -98,6 +130,12 @@ def load(lib, IM_VERSION):
     lib.MagickGetSamplingFactors.restype = POINTER(c_double)
     lib.MagickGetSize.argtypes = [c_void_p, POINTER(c_uint), POINTER(c_uint)]
     lib.MagickGetSize.restype = c_int
+    lib.MagickGetSizeOffset.argtypes = [c_void_p, POINTER(c_ssize_t)]
+    lib.MagickGetSizeOffset.restype = c_bool
+    lib.MagickGetType.argtypes = [c_void_p]
+    lib.MagickGetType.restype = c_int
+    lib.MagickGetVersion.argtypes = [POINTER(c_size_t)]
+    lib.MagickGetVersion.restype = c_char_p
     lib.MagickQueryConfigureOption.argtypes = [c_char_p]
     lib.MagickQueryConfigureOption.restype = c_void_p
     lib.MagickQueryConfigureOptions.argtypes = [c_char_p, POINTER(c_size_t)]
@@ -140,7 +178,6 @@ def load(lib, IM_VERSION):
             lib.MagickSetFilter = None
     else:
         lib.MagickSetFilter = None
-    lib.MagickSetFilter
     lib.MagickSetFont.argtypes = [c_void_p, c_char_p]
     lib.MagickSetFont.restype = c_bool
     lib.MagickSetFormat.argtypes = [c_void_p, c_char_p]

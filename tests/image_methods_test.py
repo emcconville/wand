@@ -217,6 +217,12 @@ def test_caption(fx_asset):
             width=134, height=20,
             gravity='center'
         )
+        img.caption(
+                    'Test message',
+                    font=font,
+                    left=5, top=144,
+                    gravity='center'
+                )
 
 
 def test_caption_without_font():
@@ -227,6 +233,11 @@ def test_caption_without_font():
                 left=5, top=144,
                 width=134, height=20,
                 gravity='center'
+            )
+        with raises(TypeError):
+            img.caption(
+                'Test message',
+                font='League Gothic'
             )
 
 

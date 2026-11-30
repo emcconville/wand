@@ -4,9 +4,10 @@
 import io
 import numbers
 
-from pytest import raises
+from pytest import mark, raises
 
 from wand.color import Color
+from wand.exceptions import WandError
 from wand.font import Font
 from wand.image import Image
 from wand.version import MAGICK_VERSION_NUMBER
@@ -83,6 +84,14 @@ def test_background_color_set():
         assert img.background_color == Color('green')
 
 
+def test_background_color_stack():
+    """Get/Set property without an image loaded."""
+    given = Color('green')
+    with Image() as img:
+        img.background_color = given
+        assert given == img.background_color
+
+
 def test_border_color():
     green = Color('green')
     with Image(filename='rose:') as img:
@@ -119,6 +128,14 @@ def test_colorspace_set():
         assert img.colorspace == 'cmyk'
 
 
+def test_colorspace_stack():
+    """Get/Set property without an image loaded."""
+    given = 'cmyk'
+    with Image() as img:
+        img.colorspace = given
+        assert given == img.colorspace
+
+
 def test_compose():
     with Image(filename='rose:') as img:
         assert img.compose == 'over'
@@ -140,6 +157,10 @@ def test_compression(fx_asset):
         assert img.compression == 'zip'
         with raises(TypeError):
             img.compression = 0x60
+    # Get / Set on stack w/o image loaded.
+    with Image() as img:
+        img.compression = 'zip'
+        assert 'zip' == img.compression
 
 
 def test_compression_quality_get(fx_asset):
@@ -155,6 +176,10 @@ def test_compression_quality_set(fx_asset):
         assert img.compression_quality == 50
         with raises(TypeError):
             img.compression_quality = 'high'
+    # Get / Set on stack w/o image loaded.
+    with Image() as img:
+        img.compression_quality = 50
+        assert img.compression_quality == 50
 
 
 def test_delay_set_get():
@@ -174,6 +199,10 @@ def test_depth_set():
     with Image(filename='rose:') as img:
         img.depth = 16
         assert img.depth == 16
+    with Image() as img:
+        img.depth = 8
+        img.read(filename='rose:')
+        assert img.depth == 8
 
 
 def test_dispose(fx_asset):
@@ -244,6 +273,9 @@ def test_format_set():
             img.format = 'HONG'
         with raises(TypeError):
             img.format = 123
+    with Image() as img:
+        img.format = 'png'
+        assert img.format == 'PNG'
 
 
 def test_fuzz():
@@ -280,27 +312,37 @@ def test_histogram():
 
 
 def test_interlace_scheme_get():
+    expected = 'no'
     with Image(filename='rose:') as img:
-        expected = 'no'
+        assert img.interlace_scheme == expected
+    with Image() as img:
         assert img.interlace_scheme == expected
 
 
 def test_interlace_scheme_set():
+    expected = 'plane'
     with Image(filename='rose:') as img:
-        expected = 'plane'
+        img.interlace_scheme = expected
+        assert img.interlace_scheme == expected
+    with Image() as img:
         img.interlace_scheme = expected
         assert img.interlace_scheme == expected
 
 
 def test_interpolate_method_get():
+    expected = 'undefined'
     with Image(filename='rose:') as img:
-        expected = 'undefined'
+        assert img.interpolate_method == expected
+    with Image() as img:
         assert img.interpolate_method == expected
 
 
 def test_interpolate_method_set():
+    expected = 'spline'
     with Image(filename='rose:') as img:
-        expected = 'spline'
+        img.interpolate_method = expected
+        assert img.interpolate_method == expected
+    with Image() as img:
         img.interpolate_method = expected
         assert img.interpolate_method == expected
 
@@ -317,6 +359,9 @@ def test_length_of_bytes():
         assert img.length_of_bytes > 0
         img.resample(300, 300)
         assert img.length_of_bytes == 0
+    with raises(WandError):
+        with Image() as img:
+            img.length_of_bytes
 
 
 def test_loop():
@@ -419,6 +464,13 @@ def test_page_setter_papersize():
         assert img.page == (0, 0, 0, 0)
 
 
+def test_page_stack():
+    given = (1, 2, 3, 4)
+    with Image() as img:
+        img.page = given
+        assert img.page == given
+
+
 def test_primary_points():
     with Image(filename='rose:') as img:
         blue = [d/2 for d in img.blue_primary]
@@ -502,10 +554,22 @@ def test_resolution_set_04():
         assert img.resolution == (100, 100)
 
 
+def test_resolution_set_05():
+    given = (100, 100)
+    with Image() as img:
+        img.resolution = given
+        assert given == img.resolution
+    with raises(TypeError):
+        with Image() as img:
+            img.resolution = None
+
+
 def test_sampling_factors():
     with Image(filename='rose:') as img:
         img.sampling_factors = "4:2:2"
         assert img.sampling_factors == (2, 1)
+        img.sampling_factors = "1"
+        assert img.sampling_factors == (1, 1)
         with raises(TypeError):
             img.sampling_factors = {}
 
@@ -514,6 +578,15 @@ def test_scene():
     with Image(filename='rose:') as img:
         img.scene = 4
         assert img.scene == 4
+
+
+@mark.skipif(MAGICK_VERSION_NUMBER < 0x708,
+             reason="Seed property requires ImageMagick-7.0.8")
+def test_seed():
+    given = 0xDEADBEEF
+    with Image() as img:
+        img.seed = given
+        assert given == img.seed
 
 
 def test_signature():
@@ -571,6 +644,13 @@ def test_type_set():
     with Image(filename='rose:') as img:
         img.type = "grayscale"
         assert img.type == "grayscale"
+
+
+def test_type_stack():
+    given = 'grayscale'
+    with Image() as img:
+        img.type = given
+        assert given == img.type
 
 
 def test_ticks_per_second():
