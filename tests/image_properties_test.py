@@ -24,15 +24,9 @@ def test_alpha_channel_get():
 def test_alpha_channel_set():
     """Sets alpha channel to off."""
     with Image(width=10, height=10, pseudo='gradient:red-transparent') as img:
-        if MAGICK_VERSION_NUMBER < 0x700:
-            enable_option = 'on'
-            disable_option = False
-        else:
-            enable_option = 'associate'
-            disable_option = 'disassociate'
-        img.alpha_channel = enable_option
+        img.alpha_channel = 'on'
         assert img.alpha_channel is True
-        img.alpha_channel = disable_option
+        img.alpha_channel = 'off'
         assert img.alpha_channel is False
         img.alpha_channel = 'opaque'
         assert img[0, 0].alpha == 1.0

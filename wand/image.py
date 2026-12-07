@@ -1439,19 +1439,26 @@ class BaseImage(Resource):
         .. versionchanged:: 0.6.0
            Setting the alpha channel will apply the change to all frames
            in the image stack.
+
+        .. versionchanged:: 0.7.4
+           Setting :class:`bool` values will map to ``'on'`` / ``'off'``
+           behavior with ImageMagick-7.
         """
         return bool(library.MagickGetImageAlphaChannel(self.wand))
 
     @alpha_channel.setter
     @manipulative
     def alpha_channel(self, alpha_type):
-        is_im6 = MAGICK_VERSION_NUMBER < 0x700
-        # Map common aliases for ``'deactivate'``
-        if alpha_type is False or (alpha_type == 'off' and is_im6):
-            alpha_type = 'deactivate'
-        # Map common aliases for ``'activate'``
-        elif alpha_type is True or (alpha_type == 'on' and is_im6):
-            alpha_type = 'activate'
+        if MAGICK_VERSION_NUMBER < 0x700:  # pragma: no cover
+            if alpha_type is False or alpha_type == 'off':
+                alpha_type = 'deactivate'
+            elif alpha_type is True or alpha_type == 'on':
+                alpha_type = 'activate'
+        else:
+            if alpha_type is False:
+                alpha_type = 'off'
+            elif alpha_type is True:
+                alpha_type = 'on'
         assertions.string_in_list(ALPHA_CHANNEL_TYPES,
                                   'wand.image.ALPHA_CHANNEL_TYPES',
                                   alpha_channel=alpha_type)
