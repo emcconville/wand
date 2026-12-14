@@ -7,6 +7,29 @@ Wand Changelog
 ~~~~~~~~~~
 
 
+.. _changelog-0.7.4:
+
+Version 0.7.4
+-------------
+
+Released on December 14th, 2026.
+
+ - Updated :attr:`Image.alpha_channel <wand.image.BaseImage.alpha_channel>` :class:`bool` setting mappings to match ImageMagick-7 CLI behavior.
+ - Added support for getting / setting image properties before reading an image.
+
+   - :attr:`Image.colorspace <wand.image.BaseImage.colorspace>`
+   - :attr:`Image.compression <wand.image.BaseImage.compression>`
+   - :attr:`Image.compression_quality <wand.image.BaseImage.compression_quality>`
+   - :attr:`Image.format <wand.image.BaseImage.format>`
+   - :attr:`Image.interlace_scheme <wand.image.BaseImage.interlace_scheme>`
+   - :attr:`Image.interpolate_method <wand.image.BaseImage.interpolate_method>`
+   - :attr:`Image.page <wand.image.BaseImage.page>`
+   - :attr:`Image.resolution <wand.image.BaseImage.resolution>`
+   - :attr:`Image.type <wand.image.BaseImage.type>`
+
+ - [TEST] Swapped ``"pragma: no cover"`` annotations from ImageMagick-7 exclusive blocks over to ImageMagick-6 blocks as all CI / coverage tooling have migrated to ImageMagick-7.
+
+
 .. _changelog-0.7.3:
 
 Version 0.7.3
