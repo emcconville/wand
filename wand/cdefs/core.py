@@ -97,7 +97,7 @@ def load(libmagick):
         libmagick.ParseAbsoluteGeometry = None
     try:
         libmagick.ParseChannelOption.argtypes = [c_char_p]
-        libmagick.ParseChannelOption.restypes = c_ssize_t
+        libmagick.ParseChannelOption.restype = c_ssize_t
     except AttributeError:
         libmagick.ParseChannelOption = None
     try:

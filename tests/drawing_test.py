@@ -773,6 +773,7 @@ def test_viewbox():
         with raises(TypeError):
             draw.viewbox(10, 10, 100, None)
         draw.viewbox(10, 10, 100, 100)
+        assert 'viewbox 10 10 100 100' in draw.vector_graphics
 
 
 def test_regression_issue_163(tmp_path):

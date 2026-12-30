@@ -661,7 +661,7 @@ def load(lib, IM_VERSION):
     ]
     lib.MagickImportImagePixels.restype = c_bool
     lib.MagickInverseFourierTransformImage.argtypes = [
-        c_void_p, c_void_p, c_double
+        c_void_p, c_void_p, c_int
     ]
     lib.MagickInverseFourierTransformImage.restype = c_bool
     if IM_VERSION > 0x709:
@@ -779,7 +779,7 @@ def load(lib, IM_VERSION):
         lib.MagickNegateImageChannel.restype = c_bool
     else:
         lib.MagickNegateImageChannel = None
-    lib.MagickNewImage.argtypes = [c_void_p, c_int, c_int, c_void_p]
+    lib.MagickNewImage.argtypes = [c_void_p, c_size_t, c_size_t, c_void_p]
     lib.MagickNewImage.restype = c_bool
     lib.MagickNextImage.argtypes = [c_void_p]
     lib.MagickNextImage.restype = c_bool
@@ -855,7 +855,7 @@ def load(lib, IM_VERSION):
         lib.MagickQuantizeImage.argtypes = [
             c_void_p, c_size_t, c_int, c_size_t, c_bool, c_bool
         ]
-        lib.MagickQuantizeImage.restypes = c_bool
+        lib.MagickQuantizeImage.restype = c_bool
         lib.MagickQuantizeImages.argtypes = [
             c_void_p, c_size_t, c_int, c_size_t, c_bool, c_bool
         ]
@@ -864,7 +864,7 @@ def load(lib, IM_VERSION):
         lib.MagickQuantizeImage.argtypes = [
             c_void_p, c_size_t, c_int, c_size_t, c_int, c_bool
         ]
-        lib.MagickQuantizeImage.restypes = c_bool
+        lib.MagickQuantizeImage.restype = c_bool
         lib.MagickQuantizeImages.argtypes = [
             c_void_p, c_size_t, c_int, c_size_t, c_int, c_bool
         ]
@@ -1066,6 +1066,7 @@ def load(lib, IM_VERSION):
     lib.MagickSetImageProgressMonitor.argtypes = [
         c_void_p, MagickProgressMonitor, c_void_p
     ]
+    lib.MagickSetImageProgressMonitor.restype = MagickProgressMonitor
     if is_im_6:
         lib.MagickSetImageRedPrimary.argtypes = [
             c_void_p, c_double, c_double
