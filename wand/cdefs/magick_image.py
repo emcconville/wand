@@ -661,7 +661,7 @@ def load(lib, IM_VERSION):
     ]
     lib.MagickImportImagePixels.restype = c_bool
     lib.MagickInverseFourierTransformImage.argtypes = [
-        c_void_p, c_void_p, c_int
+        c_void_p, c_void_p, c_bool
     ]
     lib.MagickInverseFourierTransformImage.restype = c_bool
     if IM_VERSION > 0x709:
