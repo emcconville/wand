@@ -7,6 +7,16 @@ Wand Changelog
 ~~~~~~~~~~
 
 
+.. _changelog-0.7.5:
+
+Version 0.7.5
+-------------
+
+Unreleased.
+
+ - Fixed various ctypes mismatch and typos. [:pull:`693` by DiegoCraft26]
+
+
 .. _changelog-0.7.4:
 
 Version 0.7.4
