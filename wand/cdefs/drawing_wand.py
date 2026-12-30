@@ -108,9 +108,14 @@ def load(lib, IM_VERSION):
     lib.DrawSetVectorGraphics.argtypes = [c_void_p, c_char_p]
     lib.DrawSetVectorGraphics.restype = c_int
     lib.DrawResetVectorGraphics.argtypes = [c_void_p]
-    lib.DrawSetViewbox.argtypes = [
-        c_void_p, c_ssize_t, c_ssize_t, c_ssize_t, c_ssize_t
-    ]
+    if is_im_6:
+        lib.DrawSetViewbox.argtypes = [
+            c_void_p, c_ssize_t, c_ssize_t, c_ssize_t, c_ssize_t
+        ]
+    else:
+        lib.DrawSetViewbox.argtypes = [
+            c_void_p, c_double, c_double, c_double, c_double
+        ]
     lib.DrawGetBorderColor.argtypes = [c_void_p, c_void_p]
     lib.DrawGetClipPath.argtypes = [c_void_p]
     lib.DrawGetClipPath.restype = c_void_p
